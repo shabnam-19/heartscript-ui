@@ -164,8 +164,14 @@ function WizardNavigation({
                         cursor-pointer
                     "
                 >
-                    {currentStep === 7
+                    {/* {currentStep === 7
                         ? "Pen Letter ✒️"
+                        : "Continue →"}
+                        
+                        */}
+
+                    {currentStep === 7
+                        ? "Create Letter — ₹49 💌"
                         : "Continue →"}
                 </motion.button>
             </div>

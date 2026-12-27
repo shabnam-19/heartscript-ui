@@ -40,4 +40,4 @@ export function extractShareToken(shareUrl) {
     } catch {
         return "";
     }
-}
+}
