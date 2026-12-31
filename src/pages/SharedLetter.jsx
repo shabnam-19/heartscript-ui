@@ -200,7 +200,6 @@ function SharedLetter() {
 
       const safeTitle = escapeHtml(letter.title || "Love Letter");
       const safeSender = escapeHtml(letter.senderName || "Secret Admirer");
-      const safeReceiver = escapeHtml(letter.receiverName || "My Love");
 
       const paragraphsHtml = (letter.content || "")
         .split(/\n\s*\n/)
@@ -394,8 +393,6 @@ function SharedLetter() {
         <div class="ornament">✦ ❦ ✦</div>
       </div>
 
-      <div class="salutation">Dearest ${safeReceiver},</div>
-
       <div class="letter-body">
         ${paragraphsHtml}
       </div>
@@ -410,7 +407,6 @@ function SharedLetter() {
         </div>
 
         <div class="signoff">
-          <div class="valediction">Forever yours,</div>
           <div class="sender-name">${safeSender}</div>
         </div>
       </div>
@@ -576,13 +572,6 @@ function SharedLetter() {
             </div>
           </div>
 
-          {/* Salutation / Dedicated Recipient */}
-          <div className="mb-5 sm:mb-6">
-            <p className="font-serif italic text-xl sm:text-2xl md:text-3xl text-[#0B0908] tracking-wide">
-              Dearest {letter.receiverName},
-            </p>
-          </div>
-
           {/* Letter Body - Decreased paragraph spacing, high-contrast crisp vintage ink */}
           <div className="shared-letter-text text-[19px] sm:text-[21px] md:text-[23px] text-[#0B0908] mb-10 sm:mb-12">
             {letterParagraphs.length > 0 ? (
@@ -615,11 +604,8 @@ function SharedLetter() {
               </div>
             </div>
 
-            {/* Complimentary Close & Clean Unobstructed Sender Signature */}
+            {/* The letter text already carries its own greeting and sign-off */}
             <div className="text-left sm:text-right w-full sm:w-auto">
-              <p className="font-serif italic text-lg sm:text-xl md:text-2xl text-[#603820] mb-2">
-                Forever yours,
-              </p>
               <p className="shared-signature-font text-3xl sm:text-4xl md:text-5xl text-[#0B0908] leading-tight">
                 {letter.senderName}
               </p>
@@ -712,7 +698,8 @@ function SharedLetter() {
           isOpen={isEmailModalOpen}
           onClose={() => setIsEmailModalOpen(false)}
           shareUrl={shareUrl}
-          fallbackToken={token}
+          letter={letter}
+          forwarded
         />
       </main>
     </>

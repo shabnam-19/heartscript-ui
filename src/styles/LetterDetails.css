@@ -183,3 +183,28 @@
     color: #000000 !important;
   }
 }
+
+/* Locked preview */
+.unlock-panel {
+  position: relative;
+  margin-top: 0;
+  padding-top: 28px;
+  text-align: center;
+}
+
+.unlock-panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 96px;
+  background: linear-gradient(180deg, rgba(236, 222, 207, 0), #ECDECF);
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .paper {
+    padding: 44px 28px 40px;
+  }
+}

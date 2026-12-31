@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { letterPrice } from "../../config/business";
 
 function WizardNavigation({
     currentStep,
@@ -164,17 +165,17 @@ function WizardNavigation({
                         cursor-pointer
                     "
                 >
-                    {/* {currentStep === 7
-                        ? "Pen Letter ✒️"
-                        : "Continue →"}
-                        
-                        */}
-
                     {currentStep === 7
-                        ? "Create Letter — ₹49 💌"
+                        ? "See My Letter Free 💌"
                         : "Continue →"}
                 </motion.button>
             </div>
+
+            {currentStep === 7 && (
+                <p className="mt-5 text-center font-serif italic text-base text-[#603820]">
+                    Read the opening for free. Unlock and send the full letter for ₹{letterPrice}.
+                </p>
+            )}
         </div>
     );
 }

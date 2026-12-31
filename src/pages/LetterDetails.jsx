@@ -2,15 +2,31 @@ import { useState, useEffect } from "react";
 import { useLocation, useParams, Link } from "react-router-dom";
 import AnimatedBackground from "../components/common/AnimatedBackground";
 import EmailShareModal from "../components/common/EmailShareModal";
-import { FaArrowLeft, FaHeart, FaFeatherAlt, FaWhatsapp, FaEnvelope } from "react-icons/fa";
+import {
+  FaArrowLeft,
+  FaHeart,
+  FaFeatherAlt,
+  FaWhatsapp,
+  FaEnvelope,
+  FaLock,
+} from "react-icons/fa";
 import pen from "../assets/pen.png";
 import { getLetterById } from "../services/LetterService";
+import { createPaymentOrder, verifyPayment } from "../services/PaymentService";
 import "../styles/LetterDetails.css";
 
 const FONT_OPTIONS = [
-  { id: "garamond", label: "Literary Garamond", className: "letter-font-garamond" },
+  {
+    id: "garamond",
+    label: "Literary Garamond",
+    className: "letter-font-garamond",
+  },
   { id: "lora", label: "Book Lora", className: "letter-font-lora" },
-  { id: "script", label: "Handwritten Script", className: "letter-font-script" },
+  {
+    id: "script",
+    label: "Handwritten Script",
+    className: "letter-font-script",
+  },
 ];
 
 function LetterDetails() {
@@ -25,7 +41,9 @@ function LetterDetails() {
 
   useEffect(() => {
     let isCurrent = true;
-    if (!letter && id) {
+    // Always ask the server: a refresh restores the preview we navigated here with,
+    // which may have been paid for since
+    if (id) {
       getLetterById(id)
         .then((data) => {
           if (isCurrent) {
@@ -48,10 +66,67 @@ function LetterDetails() {
     return () => {
       isCurrent = false;
     };
-  }, [id, letter]);
+  }, [id]);
+
+  const [paying, setPaying] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState("");
+
+  async function finishPayment(razorpayResponse) {
+    setPaymentMessage("Payment received. Opening your letter...");
+    try {
+      const unlocked = await verifyPayment({
+        razorpayOrderId: razorpayResponse.razorpay_order_id,
+        razorpayPaymentId: razorpayResponse.razorpay_payment_id,
+        razorpaySignature: razorpayResponse.razorpay_signature,
+      });
+      setLetter(unlocked);
+      setPaymentMessage("");
+    } catch (err) {
+      console.error("Payment verification failed:", err);
+      // Razorpay also tells the backend directly, so the letter unlocks on its own shortly
+      setPaymentMessage(
+        "Your payment went through, but the letter is taking a moment to open. Please refresh this page in a minute. You will not be charged again.",
+      );
+    } finally {
+      setPaying(false);
+    }
+  }
+
+  async function handleUnlock() {
+    if (!window.Razorpay) {
+      setPaymentMessage(
+        "Payment could not be loaded. Please refresh the page.",
+      );
+      return;
+    }
+
+    setPaying(true);
+    setPaymentMessage("");
+    try {
+      const order = await createPaymentOrder(letter.id);
+      new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        order_id: order.orderId,
+        name: "HeartScript",
+        description: "Your personal letter",
+        theme: { color: "#751015" },
+        handler: finishPayment,
+        modal: { ondismiss: () => setPaying(false) },
+      }).open();
+    } catch (err) {
+      console.error("Unable to start payment:", err);
+      setPaymentMessage(
+        err.message || "Unable to start payment. Please try again.",
+      );
+      setPaying(false);
+    }
+  }
 
   const activeFontClass =
-    FONT_OPTIONS.find((f) => f.id === selectedFont)?.className || "letter-font-garamond";
+    FONT_OPTIONS.find((f) => f.id === selectedFont)?.className ||
+    "letter-font-garamond";
 
   // Phase 4A: WhatsApp Sharing configuration using existing shareUrl
   const shareUrl = letter?.shareUrl || "";
@@ -64,7 +139,9 @@ function LetterDetails() {
 
   const receiverText = letter?.receiverName ? ` ${letter.receiverName}` : "";
   const titleText = letter?.title ? ` "${letter.title}"` : "";
-  const senderSignoff = letter?.senderName ? `\n— Forever yours, ${letter.senderName}` : "";
+  const senderSignoff = letter?.senderName
+    ? `\n— Forever yours, ${letter.senderName}`
+    : "";
 
   const whatsAppMessage = `Dearest${receiverText},\n\nI have penned a private love letter for you on HeartScript${titleText}.\n\nRead your letter here:\n${shareUrl}\n\n⏳ This private keepsake is sealed and available for 24 hours only.${senderSignoff}`;
 
@@ -97,7 +174,8 @@ function LetterDetails() {
               No Letter Found
             </h1>
             <p className="font-serif italic text-[#603820] mb-8 leading-relaxed">
-              {error || "Please pen a letter first or verify your archived link."}
+              {error ||
+                "Please pen a letter first or verify your archived link."}
             </p>
             <Link
               to="/generate"
@@ -125,7 +203,9 @@ function LetterDetails() {
               Penned with Devotion
             </h1>
             <p className="font-serif italic text-lg md:text-xl text-[#603820] mt-2">
-              Crafted in vintage editorial luxury, sealed forever.
+              {letter.locked
+                ? "Your letter is written. Here is how it begins."
+                : "Crafted in vintage editorial luxury, sealed forever."}
             </p>
           </div>
 
@@ -163,25 +243,56 @@ function LetterDetails() {
               {letter.content}
             </div>
 
-            <div className="signature flex justify-between items-end gap-6 mt-14">
-              <div className="wax-seal">
-                <FaFeatherAlt className="text-xl text-[#F0E0D0]" />
-              </div>
-              <div className="text-right">
-                <p className="font-serif italic text-sm text-[#000000]/75 mb-1">
-                  Inscribed by
+            {letter.locked && (
+              <div className="unlock-panel">
+                <p className="font-serif italic text-xl md:text-2xl text-[#0B0908]">
+                  The rest is waiting, signed by {letter.senderName}.
                 </p>
-                <p className="vintage-signature text-3xl md:text-[40px] text-[#000000] leading-none">
-                  {letter.senderName}
+                <button
+                  type="button"
+                  onClick={handleUnlock}
+                  disabled={paying}
+                  className="mt-5 inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-gradient-to-r from-[#4A0B0F] via-[#751015] to-[#4A0B0F] text-[#F0E0D0] font-display text-sm tracking-widest uppercase font-semibold border border-[#C5A059]/40 shadow-xl shadow-[#4A0B0F]/25 hover:scale-105 transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                >
+                  <FaLock className="text-sm" />
+                  {paying
+                    ? "Please wait..."
+                    : `Unlock full letter for ₹${letter.priceInPaise / 100}`}
+                </button>
+                <p className="mt-4 font-serif text-base text-[#603820]">
+                  One-time payment. Read it in full, then send it by WhatsApp or
+                  email.
                 </p>
+                {paymentMessage && (
+                  <p
+                    role="status"
+                    className="mt-4 font-serif text-base font-semibold text-[#751015]"
+                  >
+                    {paymentMessage}
+                  </p>
+                )}
               </div>
-            </div>
+            )}
 
-            <img
-              src={pen}
-              alt="Vintage Fountain Pen"
-              className="pen-image"
-            />
+            {!letter.locked && (
+              <div className="signature flex justify-between items-end gap-6 mt-14">
+                <div className="wax-seal">
+                  <FaFeatherAlt className="text-xl text-[#F0E0D0]" />
+                </div>
+                <div className="text-right">
+                  <p className="font-serif italic text-sm text-[#000000]/75 mb-1">
+                    Inscribed by
+                  </p>
+                  <p className="vintage-signature text-3xl md:text-[40px] text-[#000000] leading-none">
+                    {letter.senderName}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {!letter.locked && (
+              <img src={pen} alt="Vintage Fountain Pen" className="pen-image" />
+            )}
           </div>
 
           <div className="flex flex-col items-center mt-12 action-buttons">
@@ -193,7 +304,8 @@ function LetterDetails() {
                   className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-gradient-to-r from-[#4A0B0F] via-[#751015] to-[#4A0B0F] text-[#F0E0D0] font-display text-xs md:text-sm tracking-widest uppercase font-semibold border border-[#C5A059]/40 shadow-xl shadow-[#4A0B0F]/25 hover:scale-105 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
                   aria-label="Send this love letter via email"
                 >
-                  <FaEnvelope className="text-base text-[#F0E0D0]" /> Send via Email
+                  <FaEnvelope className="text-base text-[#F0E0D0]" /> Send via
+                  Email
                 </button>
               )}
 
@@ -205,7 +317,8 @@ function LetterDetails() {
                   className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-gradient-to-r from-[#128C7E] to-[#25D366] text-white font-display text-xs md:text-sm tracking-widest uppercase font-semibold border border-[#25D366]/40 shadow-xl shadow-[#128C7E]/25 hover:scale-105 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#25D366]"
                   aria-label="Share this love letter on WhatsApp"
                 >
-                  <FaWhatsapp className="text-lg text-white" /> Share on WhatsApp
+                  <FaWhatsapp className="text-lg text-white" /> Share on
+                  WhatsApp
                 </a>
               )}
 
@@ -219,7 +332,9 @@ function LetterDetails() {
 
             {shareUrl && isLocalhost && (
               <p className="text-center font-serif italic text-xs text-[#603820]/75 mt-3 print:hidden max-w-lg">
-                ✦ Testing on localhost: The shared link will open on this machine. In production, your public domain will allow your recipient to open it on any device.
+                ✦ Testing on localhost: The shared link will open on this
+                machine. In production, your public domain will allow your
+                recipient to open it on any device.
               </p>
             )}
           </div>
@@ -229,6 +344,7 @@ function LetterDetails() {
       <EmailShareModal
         isOpen={isEmailModalOpen}
         onClose={() => setIsEmailModalOpen(false)}
+        letter={letter}
         shareUrl={shareUrl}
       />
     </>

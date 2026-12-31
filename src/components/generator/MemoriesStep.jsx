@@ -26,6 +26,7 @@ function MemoriesStep({ formData, setFormData }) {
           })
         }
         rows={8}
+        maxLength={2000}
         placeholder="Recount the moments that linger in your heart — the rainy midnight walks, how they laugh when caught off guard, or the promises whispered in the dark..."
         className="
           w-full

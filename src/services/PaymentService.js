@@ -2,69 +2,33 @@ const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL ||
     "http://localhost:8080";
 
-export async function createPaymentOrder() {
+async function post(path, body, fallbackMessage) {
 
-    const response = await fetch(
-        `${API_BASE_URL}/api/v1/payments/create-order`,
-        {
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                productType: "AI_LETTER"
-            })
-        }
-    );
+    const response = await fetch(`${API_BASE_URL}/api/v1/payments${path}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+    });
 
     if (!response.ok) {
-
-        const message =
-            await response.text();
-
-        throw new Error(
-            message || "Unable to create payment order"
-        );
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.message || fallbackMessage);
     }
 
     return response.json();
 }
 
-
-export async function verifyPayment({
-    razorpayOrderId,
-    razorpayPaymentId,
-    razorpaySignature
-}) {
-
-    const response = await fetch(
-        `${API_BASE_URL}/api/v1/payments/verify`,
-        {
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                razorpayOrderId,
-                razorpayPaymentId,
-                razorpaySignature
-            })
-        }
+export function createPaymentOrder(letterId) {
+    return post(
+        "/create-order",
+        { letterId },
+        "Unable to create payment order"
     );
+}
 
-    if (!response.ok) {
-
-        const message =
-            await response.text();
-
-        throw new Error(
-            message || "Payment verification failed"
-        );
-    }
-
-    return response.json();
+// Returns the full, unlocked letter
+export function verifyPayment(payment) {
+    return post("/verify", payment, "Payment verification failed");
 }

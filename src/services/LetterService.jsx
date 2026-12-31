@@ -10,34 +10,40 @@ export async function generateLetter(data) {
 }
 
 export async function getLetterById(id) {
-    const response = await api.get(`/api/v1/letters/${id}`);
+    const response = await api.get(`/api/v1/letters/${encodeURIComponent(id)}`);
     return response.data;
 }
 
-export async function getAllLetters() {
-    const response = await api.get("/api/v1/letters");
-    return response.data;
-}
+// Letters are private: this browser remembers the ids of the ones written on it.
+const MY_LETTERS_KEY = "heartscript.myLetters";
 
-export async function sendLetterByEmail(token, recipientEmail) {
-    const response = await api.post(`/api/v1/letters/share/${encodeURIComponent(token)}/email`, {
-        recipientEmail: recipientEmail.trim()
-    });
-    return response.data;
-}
-
-export function extractShareToken(shareUrl) {
-    if (!shareUrl || typeof shareUrl !== "string") return "";
+function readMyLetterIds() {
     try {
-        const trimmed = shareUrl.trim();
-        const cleanUrl = trimmed.split("?")[0].split("#")[0].replace(/\/+$/, "");
-        const segments = cleanUrl.split("/").filter(Boolean);
-        const letterIndex = segments.lastIndexOf("letter");
-        if (letterIndex !== -1 && segments[letterIndex + 1]) {
-            return segments[letterIndex + 1];
-        }
-        return segments[segments.length - 1] || "";
+        const ids = JSON.parse(localStorage.getItem(MY_LETTERS_KEY));
+        return Array.isArray(ids) ? ids : [];
     } catch {
-        return "";
+        return [];
     }
+}
+
+export function rememberLetter(id) {
+    try {
+        const ids = [id, ...readMyLetterIds().filter((saved) => saved !== id)];
+        localStorage.setItem(MY_LETTERS_KEY, JSON.stringify(ids.slice(0, 50)));
+    } catch {
+        // Storage can be blocked; the letter's own link still works
+    }
+}
+
+export async function getMyLetters() {
+    const ids = readMyLetterIds();
+    const results = await Promise.allSettled(ids.map(getLetterById));
+    const letters = results
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
+
+    if (ids.length > 0 && letters.length === 0) {
+        throw new Error("Unable to load letters");
+    }
+    return letters;
 }

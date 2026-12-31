@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { FaHeart, FaPenFancy, FaArrowRight } from "react-icons/fa";
 import AnimatedBackground from "../components/common/AnimatedBackground";
-import { getAllLetters } from "../services/LetterService";
+import { getMyLetters } from "../services/LetterService";
 
 function AllLetters() {
   const [letters, setLetters] = useState([]);
@@ -10,7 +10,7 @@ function AllLetters() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    getAllLetters()
+    getMyLetters()
       .then((data) => {
         setLetters(Array.isArray(data) ? data : []);
         setError(null);
@@ -34,10 +34,10 @@ function AllLetters() {
             ✦ Your Intimate Archive ✦
           </p>
           <h1 className="font-display text-4xl md:text-5xl font-bold text-[#0B0908] flex items-center justify-center gap-3">
-            All Letters <FaHeart className="inline text-[#751015] text-3xl" />
+            Your Letters <FaHeart className="inline text-[#751015] text-3xl" />
           </h1>
           <p className="font-serif italic text-lg text-[#603820] mt-3.5 max-w-xl mx-auto">
-            Browse through your collection of generated letters crafted with deep emotion, memories, and gothic grace.
+            The letters you have written on this device. Only you can see this list.
           </p>
         </div>
 
